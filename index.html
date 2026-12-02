@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tableros de calidad</title>
+<link rel="icon" href="logo-azul.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--ink:#14181b;--mut:#5b666d;--line:#dfe5e8;--panel:#f2f5f9;--brand:#003d6b;--brand2:#87868a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0d1218;--ink:#e8eef0;--mut:#9aa8ae;--line:#273236;--panel:#141b22;--brand:#5f9fd6}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d1218;--ink:#e8eef0;--mut:#9aa8ae;--line:#273236;--panel:#141b22;--brand:#5f9fd6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:32px max(16px,4vw) 48px}
+.brandrow{display:flex;align-items:center;gap:18px;padding-bottom:16px;border-bottom:3px solid var(--brand)}
+.brandrow img{height:64px;width:auto}
+.logo-d{display:none}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .logo-l{display:none}:root:not([data-theme=light]) .logo-d{display:block}}
+h1{font:700 clamp(26px,3.6vw,38px)/1.1 'Inter Tight',Inter,sans-serif;color:var(--brand);margin:0}
+.plant{margin:4px 0 0;font:600 19px 'Inter Tight',Inter,sans-serif}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:28px}
+a.card{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);border-top:5px solid var(--brand);border-radius:10px;padding:20px;background:var(--panel)}
+a.card:hover{border-color:var(--brand)}
+a.card.pnc{border-top-color:var(--brand2)}
+a.card h2{font:700 21px/1.2 'Inter Tight',Inter,sans-serif;margin:0 0 6px;color:var(--brand)}
+a.card p{margin:0 0 12px;color:var(--mut);font-size:15px}
+a.card span{font-weight:500;color:var(--brand)}
+.note{margin-top:32px;font-size:14px;color:var(--mut);border-top:1px solid var(--line);padding-top:14px}
+@media(max-width:520px){.brandrow img{height:48px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="brandrow">
+    <img class="logo-l" src="logo-azul.png" alt="SIMELCA">
+    <img class="logo-d" src="logo-blanco.png" alt="SIMELCA">
+    <div><h1>TABLEROS DE CALIDAD</h1><p class="plant">Planta Herrajes</p></div>
+  </header>
+  <div class="cards">
+    <a class="card" href="inspecciones.html">
+      <h2>Control estadístico de inspecciones</h2>
+      <p>Cartas de control X̄-R o I-MR por producto y variable, capacidad Cp/Cpk, histograma y señales fuera de control. Formato F82-00.</p>
+      <span>Abrir tablero →</span>
+    </a>
+    <a class="card pnc" href="pnc.html">
+      <h2>Control de producto no conforme (PNC)</h2>
+      <p>Resumen del mes: producto con más no conformes, costo por operario, Pareto, defectos, causas y tendencia. Formato F80-01.</p>
+      <span>Abrir tablero →</span>
+    </a>
+  </div>
+  <p class="note">Cada tablero abre vacío. Pulsa el botón de cargar Excel y elige el archivo actualizado. El archivo se lee en tu navegador y no se sube a internet; queda guardado solo en este equipo hasta que lo borres.</p>
+</div>
+</body>
+</html>

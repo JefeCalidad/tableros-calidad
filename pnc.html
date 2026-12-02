@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control producto no conforme</title>
+<link rel="icon" href="logo-azul.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: calidad en planta de herrajes, para jefe de calidad y gerencia
+   IDEA tablero de turno estilo horario suizo: cifras grandes, reglas gruesas, rojo solo para lo que manda
+   PICTURE Pareto de unidades no conformes por producto a todo el ancho
+   COLOUR fondo azul institucional #003d6b, texto blanco, celeste para lo que manda, gris azulado para el resto, rosa claro solo alertas
+   TYPE Archivo ancho 800 para títulos y cifras, Archivo para texto
+   LAYOUT laptop: título y controles, fila de cifras, Pareto ancho, luego pares de paneles; teléfono: apilado */
+:root{color-scheme:dark;--navy:#003d6b;--bg:#003d6b;--ink:#ffffff;--mut:#bfd0e0;--rule:rgba(255,255,255,.16);--brand:#ffffff;--brand-ink:#003d6b;--hl:#7cc0f2;--q:#7d93a8;--brand2:#87868a;--red:#ff8a9b;--panel:rgba(255,255,255,.06)}
+
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:10px}
+.brandbar{display:flex;align-items:center;gap:14px;margin-bottom:14px;min-height:44px}
+.brandbar img{height:64px;width:auto}
+.brandbar .wm{font-weight:800;font-stretch:125%;font-size:22px;letter-spacing:.02em;color:var(--brand)}
+.brandbar .lg{margin-left:auto;display:inline-flex;align-items:center;color:var(--mut);font-size:13px;color:var(--mut);background:none;border:0;text-decoration:underline;cursor:pointer;min-height:44px;font-family:inherit}
+.filt{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:12px;font-size:14px}
+.chip{display:inline-flex;gap:8px;align-items:center;background:var(--brand);color:var(--brand-ink);padding:6px 10px;font-weight:700}
+.chip button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0 2px;min-height:28px}
+#product{max-width:min(420px,100%)}
+.fig.c{min-height:320px}
+.emptyState{padding:48px 0;border-top:3px solid var(--ink)}
+.emptyState h2{font-size:26px}
+h1{font-size:clamp(28px,3.6vw,42px);line-height:1.08;letter-spacing:0;font-stretch:112%;font-weight:800;margin:0 0 8px}
+h2{font-size:21px;font-stretch:112%;font-weight:800;letter-spacing:-.01em;margin:0 0 4px;line-height:1.2}
+.sub{color:var(--mut);margin:0;font-size:15px;max-width:75ch}
+.planta{margin:-2px 0 10px;font-size:clamp(18px,1.8vw,22px);font-weight:700;font-stretch:112%;color:var(--ink)}
+#headline{color:var(--ink);font-size:17px}
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+select,.btn{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1.5px solid var(--mut);border-radius:0;padding:9px 12px;min-height:44px}
+.btn{cursor:pointer;font-weight:700;display:inline-flex;align-items:center;background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.btn:hover{background:var(--hl);border-color:var(--hl);color:var(--navy)}
+option{background:#003d6b;color:#fff}
+select:focus-visible,.btn:focus-within{outline:3px solid var(--hl);outline-offset:2px}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+.status{font-size:14px;color:var(--mut);margin-top:12px}
+.status b{color:var(--ink)}
+.warn{color:var(--red);font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));border-top:3px solid var(--ink)}
+.kpi{padding:14px 14px 16px 0;border-bottom:1px solid var(--rule)}
+.kpi .l{font-size:14px;color:var(--mut)}
+.kpi .v{font-size:clamp(22px,2.1vw,27px);font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi .v.t{font-size:15px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;letter-spacing:0;font-stretch:100%;padding-top:4px}
+.kpi .d{font-size:13px;color:var(--mut);margin-top:2px}
+.kpi .d .up{color:var(--red);font-weight:700}
+.kpi.lead .v{color:var(--hl)}
+.sec{border-top:3px solid var(--ink);padding-top:14px;margin-top:28px}
+.fig{position:relative;min-height:380px;margin-top:10px}
+.fig.s{min-height:250px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tip{position:absolute;z-index:5;pointer-events:none;background:#fff;color:#003d6b;padding:8px 10px;font-size:14px;line-height:1.35;max-width:280px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.tip b{display:block}
+.hit{cursor:pointer}
+svg text{font:13px Archivo,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+svg .ax{fill:var(--mut)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 40px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.rows{margin-top:10px}
+.row{display:grid;grid-template-columns:minmax(7em,36%) minmax(0,1fr) max-content;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.row .n{overflow-wrap:anywhere;line-height:1.25}
+.row .n small{display:block;color:var(--mut);font-size:13px}
+.row .bar{height:16px;background:var(--q)}
+.row:first-child .bar{background:var(--hl)}
+.row .val{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.row .val small{display:block;color:var(--mut);font-size:13px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:700;border-bottom:2px solid var(--ink);white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td .tag{font-size:12px;color:var(--mut)}
+td .tag.e{color:var(--red)}
+.note{font-size:14px;color:var(--mut);max-width:75ch;margin-top:28px;border-top:1px solid var(--rule);padding-top:12px}
+.empty{color:var(--mut);padding:16px 0}
+.drop{outline:3px dashed var(--brand);outline-offset:-8px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.row{grid-template-columns:minmax(6em,42%) minmax(0,1fr) max-content}}
+</style>
+
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="brandbar"><img src="logo-blanco.png" alt="SIMELCA"><a class="lg" href="./">← Inicio</a></div>
+  <div class="top">
+    <div>
+      <h1>CONTROL PRODUCTO NO CONFORME (PNC)</h1>
+      <p class="planta">Planta Herrajes</p>
+      <p class="sub" id="headline">Carga el archivo F80-01 Control PNC para ver el resumen.</p>
+    </div>
+    <div class="ctl">
+      <label class="f">Mes<select id="month" aria-label="Mes"></select></label>
+      <label class="f">Producto (opcional)<select id="product" aria-label="Producto"><option value="">Todos los productos</option></select></label>
+      <label class="btn" for="file">Cargar Excel PNC<input type="file" id="file" accept=".xlsx,.xlsm,.xls"></label>
+    </div>
+  </div>
+  <div class="status" id="status">Buscando el último archivo cargado en este equipo…</div>
+  <button class="lg" id="clearbtn" type="button" hidden style="background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;font:inherit;font-size:13px;padding:8px 0">Borrar datos de este equipo</button>
+  <div class="filt" id="filt" hidden></div>
+</div></header>
+
+<main class="band" style="padding-top:8px"><div class="wrap">
+  <section class="emptyState" id="empty"><h2>Aún no hay datos cargados</h2><p class="sub">Pulsa <b>Cargar Excel PNC</b> y elige el archivo F80-01 Control PNC (o arrástralo a esta página). El archivo se lee en tu navegador y no se envía a ningún servidor. Los datos quedan guardados en este equipo para la próxima vez; cuando el Excel cambie, vuelve a cargarlo.</p></section>
+  <div id="content" hidden>
+  <section class="kpis" id="kpis"></section>
+
+  <section class="sec">
+    <h2 id="paretoTitle">Pareto por producto</h2>
+    <p class="sub" id="paretoSub"></p>
+    <div class="fig" id="pareto"></div>
+  </section>
+
+  <div class="two">
+    <section class="sec">
+      <h2 id="opTitle">Costo de PNC por operario</h2>
+      <p class="sub">Costo del PNC que reportó cada operario en el periodo elegido, de mayor a menor, con sus unidades no conformes debajo.</p>
+      <div class="rows" id="ops"></div>
+    </section>
+    <section class="sec">
+      <h2 id="costTitle">Costo por producto</h2>
+      <p class="sub">Dónde se concentra el costo del PNC en el periodo elegido.</p>
+      <div class="rows" id="cost"></div>
+    </section>
+  </div>
+
+  <div class="two">
+    <section class="sec">
+      <h2 id="trendTitle">Tendencia del año</h2>
+      <p class="sub">Unidades no conformes por mes. El mes elegido va en celeste.</p>
+      <div class="fig s" id="trend"></div>
+    </section>
+    <section class="sec">
+      <h2 id="defTitle">Tipo de defecto</h2>
+      <p class="sub">Unidades por tipo de defecto en el periodo elegido.</p>
+      <div class="rows" id="defs"></div>
+    </section>
+  </div>
+
+  <div class="two">
+    <section class="sec">
+      <h2 id="causeTitle">Causas</h2>
+      <p class="sub">Unidades por causa reportada en el periodo elegido.</p>
+      <div class="rows" id="causes"></div>
+    </section>
+    <section class="sec">
+      <h2 id="procTitle">Proceso</h2>
+      <p class="sub">Unidades por proceso u operación en el periodo elegido.</p>
+      <div class="rows" id="procs"></div>
+    </section>
+  </div>
+
+  <section class="sec">
+    <h2 id="detTitle">Registros del mes</h2>
+    <p class="sub" id="detSub"></p>
+    <div class="scroll"><table id="detail"></table></div>
+  </section>
+
+  <section class="sec">
+    <h2 id="costTrendTitle">Costo del PNC, últimos 12 meses</h2>
+    <p class="sub" id="costTrendSub">Costo mensual del producto no conforme. La línea punteada es el promedio del periodo; las barras rayadas tienen costo estimado.</p>
+    <div class="fig c" id="costTrend"></div>
+  </section>
+
+  <p class="note" id="method">Cómo se calcula el costo: las unidades vienen de la hoja F8001. El costo unitario viene de la "hoja calculada" de cada mes, cruzando orden, código, proceso y cantidad. Cuando un mes todavía no tiene hoja calculada, el costo se estima con el último costo unitario conocido del mismo código y proceso, y se marca como estimado.</p>
+  </div>
+</div></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const MC=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const nf=new Intl.NumberFormat('es-CO',{maximumFractionDigits:0});
+const pf=new Intl.NumberFormat('es-CO',{maximumFractionDigits:2});
+const money=v=>'$'+nf.format(v);
+const shortM=v=>v>=1e6?'$'+(v/1e6).toLocaleString('es-CO',{maximumFractionDigits:1})+' M':v>=1e3?'$'+nf.format(v/1e3)+' mil':money(v);
+const norm=v=>String(v??'').replace(/\s+/g,' ').trim();
+const low=v=>norm(v).toLowerCase();
+const cap=v=>{const t=norm(v);return t?t[0].toUpperCase()+t.slice(1):'';};
+const mkey=d=>d.getFullYear()*12+d.getMonth();
+const kLabel=k=>MESES[k%12]+' '+Math.floor(k/12);
+
+let recs=[],fileName='',warns=[];
+
+/* ---------- lectura del archivo ---------- */
+const COLS={fecha:/^fecha/i,orden:/orden/i,codigo:/c[oó]digo/i,articulo:/art[ií]culo/i,proceso:/proceso/i,cantidad:/cantidad\s*nc/i,operario:/operario/i,defecto:/tipo\s*defecto/i,causa:/causa/i,reinc:/reincid/i,lote:/cantidad\s*lote/i};
+function toDate(v){
+  if(v instanceof Date)return isNaN(v)?null:new Date(v.getFullYear(),v.getMonth(),v.getDate()+(v.getHours()>=12?1:0));
+  if(typeof v==='number'&&v>20000&&v<80000){const d=XLSX.SSF.parse_date_code(v);return new Date(d.y,d.m-1,d.d);}
+  const m=String(v??'').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+  if(m){let y=+m[3];if(y<100)y+=2000;return new Date(y,+m[2]-1,+m[1]);}
+  return null;
+}
+const aoaOf=ws=>{const off=ws['!ref']?XLSX.utils.decode_range(ws['!ref']).s.c:0;return XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null}).map(r=>r?Array(off).fill(null).concat(r):r);};
+const toNum=v=>typeof v==='number'?v:(parseFloat(String(v??'').replace(/[$\s]/g,'').replace(/\.(?=\d{3}\b)/g,'').replace(',','.'))||0);
+function parseMain(ws){
+  const aoa=aoaOf(ws);
+  let hi=-1,idx={};
+  for(let i=0;i<Math.min(30,aoa.length)&&hi<0;i++){const r=(aoa[i]||[]).map(norm);const m={};
+    for(const k in COLS){const j=r.findIndex(h=>COLS[k].test(h));if(j>=0)m[k]=j;}
+    if(m.fecha!=null&&m.codigo!=null&&m.cantidad!=null){hi=i;idx=m;}}
+  if(hi<0)throw new Error('No encontré los encabezados Fecha, Código de producto y Cantidad NC.');
+  ['operario','proceso','articulo'].forEach(k=>{if(idx[k]==null)warns.push('No encontré la columna '+k+'.');});
+  const g=(r,k)=>idx[k]==null?null:r[idx[k]];
+  const out=[];
+  aoa.slice(hi+1).forEach(r=>{if(!r)return;const f=toDate(g(r,'fecha'));const c=norm(g(r,'codigo'));if(!f||!c)return;
+    out.push({fecha:f,mk:mkey(f),orden:norm(g(r,'orden')),codigo:c,articulo:norm(g(r,'articulo')),proceso:cap(g(r,'proceso')),cantidad:toNum(g(r,'cantidad')),
+      operario:norm(g(r,'operario'))||'Sin operario',defecto:cap(g(r,'defecto'))||'Sin dato',causa:cap(g(r,'causa'))||'Sin dato',reinc:/^s/i.test(norm(g(r,'reinc'))),lote:toNum(g(r,'lote')),costo:0,unit:0,origen:'sin'});});
+  return out;
+}
+const MESMAP={ene:0,feb:1,mar:2,abr:3,may:4,jun:5,jul:6,ago:7,sep:8,oct:9,nov:10,dic:11};
+function parseCostSheets(wb,main){
+  const sheets={};
+  wb.SheetNames.forEach(n=>{const m=n.match(/calculad\w*\s+([a-záéíóú]{3})/i);if(!m)return;const mi=MESMAP[m[1].toLowerCase()];if(mi==null)return;
+    const years=main.filter(r=>r.fecha.getMonth()===mi).map(r=>r.fecha.getFullYear());
+    const y=years.length?Math.max(...years):(main.length?Math.max(...main.map(r=>r.fecha.getFullYear())):new Date().getFullYear());
+    const aoa=aoaOf(wb.Sheets[n]);
+    const rows=[];aoa.forEach(r=>{if(!r)return;const o=norm(r[1]),c=norm(r[2]);const t=toNum(r[7]);const q=toNum(r[5]);const u=toNum(r[6]);
+      if(!o||/total/i.test(o)||!c||!(t||u))return;rows.push({o:low(o),c:low(c),p:low(r[4]),q,u:u||(q?t/q:0),t:t||u*q,used:false});});
+    sheets[y*12+mi]=rows;});
+  return sheets;
+}
+function joinCosts(main,sheets){
+  const kf=[a=>[a.o,a.c,a.p,a.q],a=>[a.c,a.p,a.q],a=>[a.o,a.c,a.q],a=>[a.c,a.q],a=>[a.o,a.c,a.p]].map(f=>x=>f(x).join('|'));
+  const keyed=main.map(r=>({r,o:low(r.orden),c:low(r.codigo),p:low(r.proceso),q:r.cantidad}));
+  kf.forEach(f=>keyed.forEach(a=>{if(a.r.origen!=='sin')return;const rows=sheets[a.r.mk];if(!rows)return;
+    const b=rows.find(b=>!b.used&&f(b)===f(a));if(b){b.used=true;a.r.unit=b.u;a.r.costo=b.q===a.q?b.t:b.u*a.q;a.r.origen=b.q===a.q?'hoja':'hoja*';}}));
+  /* último costo unitario conocido por código+proceso y por código */
+  const last={};main.filter(r=>r.origen.startsWith('hoja')).sort((a,b)=>a.fecha-b.fecha).forEach(r=>{last[low(r.codigo)+'|'+low(r.proceso)]=r.unit;last[low(r.codigo)]=r.unit;});
+  Object.values(sheets).forEach(rows=>rows.forEach(b=>{if(!last[b.c+'|'+b.p])last[b.c+'|'+b.p]=b.u;if(!last[b.c])last[b.c]=b.u;}));
+  main.forEach(r=>{if(r.origen!=='sin')return;const u=last[low(r.codigo)+'|'+low(r.proceso)]||last[low(r.codigo)];if(u){r.unit=u;r.costo=u*r.cantidad;r.origen='est';}});
+  const sinHoja=[...new Set(main.filter(r=>!sheets[r.mk]).map(r=>r.mk))];
+  const nomatch=main.filter(r=>sheets[r.mk]&&!r.origen.startsWith('hoja')).length;
+  if(nomatch)warns.push(`${nomatch} registro(s) no cruzaron con su hoja calculada; su costo es estimado.`);
+  return sinHoja;
+}
+
+/* ---------- vista ---------- */
+function fillProducts(){
+  const g=group(recs,r=>r.codigo).sort((a,b)=>b.q-a.q);const prev=$('product').value;
+  $('product').innerHTML='<option value="">Todos los productos</option>'+g.map(o=>`<option value="${esc(o.k)}">${esc(o.k)} · ${esc(o.name.slice(0,40))} (${nf.format(o.q)} und)</option>`).join('');
+  if(g.some(o=>o.k===prev))$('product').value=prev;
+}
+function fillMonths(keep){
+  $('empty').hidden=!!recs.length;$('content').hidden=!recs.length;
+  fillProducts();
+  const ks=[...new Set(recs.map(r=>r.mk))].sort((a,b)=>b-a);
+  const prev=+$('month').value;
+  $('month').innerHTML=ks.map(k=>`<option value="${k}">${kLabel(k)}</option>`).join('');
+  if(keep&&ks.includes(prev))$('month').value=prev;
+  render();
+}
+function group(list,f){const m=new Map();list.forEach(r=>{const k=f(r);const o=m.get(k)||{k,q:0,c:0,n:0,names:{}};o.q+=r.cantidad;o.c+=r.costo;o.n++;if(r.articulo)o.names[r.articulo]=(o.names[r.articulo]||0)+1;m.set(k,o);});
+  return [...m.values()].map(o=>(o.name=Object.entries(o.names).sort((a,b)=>b[1]-a[1])[0]?.[0]||'',o));}
+const sum=(l,f)=>l.reduce((a,r)=>a+r[f],0);
+function delta(a,b,fmt){if(curAll)return 'consolidado del periodo';if(!b)return 'sin datos del mes anterior';const p=(a-b)/b*100;return `<span class="${p>0?'up':''}">${p>0?'+':''}${p.toFixed(0)} %</span> vs mes anterior (${fmt(b)})`;}
+function rowsHTML(list,fv,fs,n=10,sub){const mx=Math.max(...list.map(fv),1);
+  return list.slice(0,n).map(o=>`<div class="row"><div class="n">${esc(o.k)}${sub?`<small>${esc(sub(o))}</small>`:''}</div><div><div class="bar" style="width:${(fv(o)/mx*100).toFixed(1)}%"></div></div><div class="val">${fs(o)}</div></div>`).join('')||'<div class="empty">Sin datos.</div>';}
+let drawP=[],drawT=[],drawC=[],curAll=false;
+function syncAll(P){
+  const sel=$('month'),has=sel.options[0]?.value==='all';
+  if(P&&!has)sel.insertAdjacentHTML('afterbegin','<option value="all">Todos los meses (consolidado)</option>');
+  if(!P&&has){const was=sel.value==='all';sel.remove(0);if(was)sel.selectedIndex=0;}
+}
+function render(){
+  const P=$('product').value;syncAll(P);
+  const ALL=!!P&&$('month').value==='all';
+  const base=P?recs.filter(r=>r.codigo===P):recs;
+  const bks=base.map(r=>r.mk),bmin=Math.min(...bks),bmax=Math.max(...bks);
+  const k=ALL?bmax:+$('month').value;
+  const per=ALL?(bks.length?`todos los meses con registro (${new Set(bks).size} meses, de ${kLabel(bmin)} a ${kLabel(bmax)})`:'todos los meses'):kLabel(k);
+  const pname=P?(group(base,r=>r.codigo)[0]?.name||''):'';
+  $('filt').hidden=!P;$('filt').innerHTML=P?`<span class="chip">Producto: ${esc(P)} · ${esc(pname)}<button id="clearP" aria-label="Quitar filtro de producto">✕</button></span><span class="sub">Todas las cifras y gráficas muestran solo este producto.</span>`:'';
+  if(P)$('clearP').onclick=()=>{$('product').value='';render();};
+  if(!recs.length||isNaN(k)){$('kpis').innerHTML='<div class="empty">No hay registros para mostrar.</div>';['ops','cost','defs','causes','procs'].forEach(i=>$(i).innerHTML='');$('detail').innerHTML='';drawP=[];drawC=[];drawT=[];paint();return;}
+  const cur=ALL?base:base.filter(r=>r.mk===k),prv=ALL?[]:base.filter(r=>r.mk===k-1);
+  curAll=ALL;
+  const Q=sum(cur,'cantidad'),C=sum(cur,'costo'),Qp=sum(prv,'cantidad'),Cp=sum(prv,'costo');
+  const est=cur.filter(r=>r.origen==='est'||r.origen==='sin');
+  const prods=group(cur,r=>r.codigo).sort((a,b)=>b.q-a.q),ops=group(cur,r=>r.operario).sort((a,b)=>b.c-a.c||b.q-a.q);
+  const tp=prods[0],to=ops[0];
+  const lotes=new Map();cur.forEach(r=>{if(r.lote)lotes.set(r.orden+'|'+r.codigo,r.lote);});const L=[...lotes.values()].reduce((a,b)=>a+b,0);
+  const reinc=cur.filter(r=>r.reinc).length;
+  if(P)$('headline').textContent=cur.length?`En ${per}, ${P} (${pname}) tuvo ${nf.format(Q)} unidades no conformes por ${money(C)}${to&&C?`; ${to.k} generó el mayor costo (${money(to.c)}, ${nf.format(to.q)} und)`:''}.`:`${P} (${pname}) no tiene registros de PNC en ${per}.`;
+  else $('headline').textContent=tp?`En ${kLabel(k)}, el producto con más no conformes fue ${tp.k} (${tp.name}): ${nf.format(tp.q)} de ${nf.format(Q)} unidades, el ${(tp.q/Q*100).toFixed(0)} %.`:`Sin registros en ${kLabel(k)}.`;
+  $('kpis').innerHTML=[
+    ['lead','Unidades no conformes',nf.format(Q),delta(Q,Qp,nf.format)],
+    ['','Costo del PNC',money(C),est.length?`<span class="up">${est.length} de ${cur.length} registros con costo estimado</span>`:delta(C,Cp,money)],
+    ['','Tasa de defecto',L?pf.format(Q/L*100)+' %':'—',L?`${nf.format(Q)} de ${nf.format(L)} unidades de los lotes`:'sin cantidad de lote'],
+    ['','Registros',nf.format(cur.length),`${prods.length} producto${prods.length===1?'':'s'} · ${reinc} reincidente${reinc===1?'':'s'}`],
+    ['t','Producto con más PNC',tp?`${esc(tp.k)}<br>${esc(tp.name)}`:'—',tp?`${nf.format(tp.q)} und · ${money(tp.c)}`:'']
+  ].map(([c,l,v,d])=>`<div class="kpi ${c==='lead'?'lead':''}"><div class="l">${l}</div><div class="v ${c==='t'?'t':''}">${v}</div><div class="d">${d}</div></div>`).join('');
+  $('opTitle').textContent=to&&C?`${to.k} generó el mayor costo de PNC: ${money(to.c)} (${(to.c/C*100).toFixed(0)} %)`:'Costo de PNC por operario';
+  $('ops').innerHTML=rowsHTML(ops,o=>o.c,o=>`${money(o.c)}<small>${nf.format(o.q)} und</small>`,12,o=>`${o.n} registro${o.n===1?'':'s'}`);
+  const pc=[...prods].sort((a,b)=>b.c-a.c);
+  $('costTitle').textContent=pc[0]&&C?`${pc[0].k} concentra el ${(pc[0].c/C*100).toFixed(0)} % del costo`:'Costo por producto';
+  $('cost').innerHTML=rowsHTML(pc,o=>o.c,o=>`${money(o.c)}<small>${nf.format(o.q)} und</small>`,10,o=>o.name);
+  const mini=(id,tid,f,label)=>{const g=group(cur,f).sort((a,b)=>b.q-a.q);$(tid).textContent=g[0]?`${label}: ${g[0].k}, ${(g[0].q/Q*100).toFixed(0)} % de las unidades`:label;
+    $(id).innerHTML=rowsHTML(g,o=>o.q,o=>`${nf.format(o.q)} und<small>${(o.q/Q*100).toFixed(0)} %</small>`,8);};
+  mini('defs','defTitle',r=>r.defecto,'Defecto principal');mini('causes','causeTitle',r=>r.causa,'Causa principal');mini('procs','procTitle',r=>r.proceso||'Sin dato','Proceso con más PNC');
+  const pg=(P?group(cur,r=>r.proceso||'Sin dato'):[...prods]).sort((a,b)=>b.c-a.c||b.q-a.q),what=P?'procesos':'productos';
+  let acc=0;const CT=C||1;drawP=pg.slice(0,15).map(o=>{const before=acc;acc+=o.c;return{k:o.k,name:P?pname:o.name,proc:P,q:o.q,c:o.c,cum:acc/CT,hot:before/CT<.8};});
+  let s80=0,n80=0;for(const o of pg){s80+=o.c;n80++;if(s80/CT>=.8)break;}
+  $('paretoTitle').textContent=pg.length>1&&C?`${n80} de ${pg.length} ${what} suman el 80 % del costo del PNC`:(P?'Pareto de costo por proceso':'Pareto de costo por producto');
+  $('paretoSub').textContent=P?`Costo del PNC de ${P} por proceso, de mayor a menor, con las unidades debajo de cada valor y el porcentaje acumulado.`:'Costo del PNC por código de producto, de mayor a menor, con las unidades debajo de cada valor y el porcentaje acumulado del costo. En celeste, los productos que forman el 80 % del costo. Pasa el cursor sobre una barra o un código para ver la descripción.';
+  const kmin=Math.min(...recs.map(r=>r.mk)),kmax=Math.max(...recs.map(r=>r.mk));
+  const series=(a,b)=>{const out=[];for(let j=Math.max(a,kmin);j<=b;j++){const l=base.filter(r=>r.mk===j);out.push({k:j,q:sum(l,'cantidad'),c:sum(l,'costo'),est:l.some(r=>r.origen==='est'||r.origen==='sin'),sel:j===k});}return out;};
+  drawT=ALL?series(bmin,bmax).map(d=>(d.sel=false,d)):series(k-11,k);drawC=series(kmax-11,kmax);
+  const ct=sum(drawC,'c'),cm=ct/drawC.length,cmax=drawC.reduce((a,d)=>d.c>a.c?d:a,drawC[0]);
+  $('costTrendTitle').textContent=`${shortM(ct)} de costo PNC en ${drawC.length} meses${P?' para '+P:''}; el mes más alto fue ${kLabel(cmax.k)}`;
+  $('costTrendSub').textContent=`De ${kLabel(drawC[0].k)} a ${kLabel(kmax)}. Promedio ${money(cm)} por mes (línea punteada). Las barras rayadas tienen costo estimado porque ese mes no tiene hoja calculada.`;
+  const tq=sum(drawT,'q');$('trendTitle').textContent=`${nf.format(tq)} unidades no conformes en ${drawT.length} meses`;
+  const tag={hoja:'',['hoja*']:'<span class="tag">cant. distinta en hoja</span>',est:'<span class="tag e">estimado</span>',sin:'<span class="tag e">sin costo</span>'};
+  $('detail').innerHTML=`<thead><tr><th>Fecha</th><th>Orden</th><th>Código</th><th>Artículo</th><th>Proceso</th><th class="num">Cant.</th><th>Operario</th><th>Defecto</th><th>Causa</th><th class="num">Costo</th></tr></thead><tbody>`+
+    [...cur].sort((a,b)=>b.costo-a.costo).slice(0,10).map(r=>`<tr><td>${r.fecha.getDate()} ${MC[r.fecha.getMonth()]}</td><td>${esc(r.orden)}</td><td>${esc(r.codigo)}</td><td>${esc(r.articulo)}</td><td>${esc(r.proceso)}</td><td class="num">${nf.format(r.cantidad)}</td><td>${esc(r.operario)}</td><td>${esc(r.defecto)}</td><td>${esc(r.causa)}</td><td class="num">${money(r.costo)} ${tag[r.origen]||''}</td></tr>`).join('')+'</tbody>';
+  $('detTitle').textContent=cur.length>10?(ALL?'Los 10 registros de mayor costo del periodo':'Los 10 registros de mayor costo del mes'):(ALL?'Registros del periodo':'Registros del mes');
+  $('detSub').textContent=cur.length>10?`Mostrando 10 de ${cur.length} registros, ordenados por costo.`:(cur.length?'Ordenados por costo, de mayor a menor.':'');
+  paint();
+}
+function niceStep(mx){const r=mx/4;const p=10**Math.floor(Math.log10(r||1));return[1,2,2.5,5,10].map(m=>m*p).find(v=>v>=r)||p*10;}
+function drawPareto(){
+  const s=$('pareto');const W=s.clientWidth,H=s.clientHeight;if(!W)return;if(!drawP.length){s.innerHTML='';return;}
+  const narrow=W<600,L=narrow?46:60,R=44,T=40,B=narrow?92:76,iw=W-L-R,ih=H-T-B;
+  const mx=Math.max(...drawP.map(d=>d.c),1);const step=niceStep(mx);const top=Math.ceil(mx/step)*step||1;
+  const bw=iw/drawP.length,y=v=>T+ih-v/top*ih,yc=c=>T+ih-c*ih;
+  let g='';
+  for(let v=0;v<=top;v+=step)g+=`<line x1="${L}" x2="${L+iw}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text class="ax" x="${L-6}" y="${y(v)+4}" text-anchor="end">${shortM(v).replace(' mil','k')}</text>`;
+  [0,.5,.8,1].forEach(c=>g+=`<text class="ax" x="${L+iw+6}" y="${yc(c)+4}">${c*100} %</text>`);
+  g+=`<line x1="${L}" x2="${L+iw}" y1="${yc(.8)}" y2="${yc(.8)}" stroke="var(--ink)" stroke-dasharray="4 4" opacity=".55"/>`;
+  const rot=bw<90;
+  drawP.forEach((d,i)=>{const x=L+i*bw+bw*.14,w=bw*.72,cx=x+w/2;
+    g+=`<rect x="${x}" y="${y(d.c)}" width="${w}" height="${T+ih-y(d.c)}" fill="${d.hot?'var(--hl)':'var(--q)'}"/>`;
+    if(bw>40){g+=`<text x="${cx}" y="${y(d.c)-22}" text-anchor="middle" font-weight="700">${shortM(d.c).replace(' mil','k')}</text><text class="ax" x="${cx}" y="${y(d.c)-7}" text-anchor="middle">${nf.format(d.q)} und</text>`;}
+    else if(bw>24)g+=`<text x="${cx}" y="${y(d.c)-7}" text-anchor="middle">${shortM(d.c).replace(' mil','k').replace('$','')}</text>`;
+    g+=rot?`<text class="ax" transform="translate(${cx+4},${T+ih+12}) rotate(-50)" text-anchor="end">${esc(d.k)}</text>`:`<text class="ax" x="${cx}" y="${T+ih+18}" text-anchor="middle">${esc(d.k)}</text>`;
+    g+=`<rect class="hit" data-i="${i}" x="${L+i*bw}" y="${T}" width="${bw}" height="${H-T}" fill="transparent"/>`;});
+  g+=`<polyline points="${drawP.map((d,i)=>`${L+i*bw+bw/2},${yc(d.cum)}`).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2" pointer-events="none"/>`+drawP.map((d,i)=>`<circle cx="${L+i*bw+bw/2}" cy="${yc(d.cum)}" r="3.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2" pointer-events="none"/>`).join('');
+  s.innerHTML=`<svg role="img" aria-label="Pareto de costo del PNC por producto">${g}</svg><div class="tip" id="ptip" hidden></div>`;
+  const tip=$('ptip');
+  const show=e=>{const t=e.target.closest('.hit');if(!t){tip.hidden=true;return;}const d=drawP[+t.dataset.i];
+    tip.innerHTML=`<b>${esc(d.proc?d.k:d.k)}</b>${esc(d.proc?'Proceso de '+d.proc+(d.name?' · '+d.name:''):(d.name||'Sin descripción'))}<br>${money(d.c)} · ${nf.format(d.q)} und · ${(d.cum*100).toFixed(0)} % acumulado`;
+    tip.hidden=false;const r=s.getBoundingClientRect();let x=e.clientX-r.left+14,yy=e.clientY-r.top+14;
+    if(x+tip.offsetWidth>r.width)x=Math.max(0,e.clientX-r.left-tip.offsetWidth-14);tip.style.left=x+'px';tip.style.top=yy+'px';};
+  const svg=s.querySelector('svg');svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);svg.addEventListener('pointerleave',()=>tip.hidden=true);
+}
+function drawTrend(){
+  const s=$('trend');const W=s.clientWidth,H=s.clientHeight;if(!W)return;if(!drawT.length){s.innerHTML='';return;}
+  const L=4,R=4,T=24,B=44,iw=W-L-R,ih=H-T-B;const mx=Math.max(...drawT.map(d=>d.q),1);const bw=iw/drawT.length;
+  let g=`<line x1="${L}" x2="${L+iw}" y1="${T+ih}" y2="${T+ih}" stroke="var(--ink)"/>`;
+  drawT.forEach((d,i)=>{const x=L+i*bw+bw*.15,w=bw*.7,h=d.q/mx*ih,cx=x+w/2;
+    g+=`<rect x="${x}" y="${T+ih-h}" width="${w}" height="${h}" fill="${d.sel?'var(--hl)':'var(--q)'}"><title>${kLabel(d.k)}: ${nf.format(d.q)} und, ${money(d.c)}</title></rect>`;
+    if(bw>30||d.sel)g+=`<text x="${cx}" y="${T+ih-h-7}" text-anchor="middle">${nf.format(d.q)}</text>`;
+    g+=`<text class="ax" x="${cx}" y="${T+ih+17}" text-anchor="middle">${MC[d.k%12]}</text>`;
+    if(bw>46||d.sel)g+=`<text class="ax" x="${cx}" y="${T+ih+35}" text-anchor="middle">${shortM(d.c).replace(' mil','k')}</text>`;});
+  s.innerHTML=`<svg role="img" aria-label="Unidades no conformes por mes">${g}</svg>`;
+}
+function drawCost(){
+  const s=$('costTrend');const W=s.clientWidth,H=s.clientHeight;if(!W)return;if(!drawC.length){s.innerHTML='';return;}
+  const narrow=W<560,L=narrow?44:60,R=8,T=26,B=30,iw=W-L-R,ih=H-T-B;
+  const mx=Math.max(...drawC.map(d=>d.c),1),step=niceStep(mx),top=Math.ceil(mx/step)*step,bw=iw/drawC.length,y=v=>T+ih-v/top*ih;
+  const avg=sum(drawC,'c')/drawC.length;
+  let g=`<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--q)"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--bg)" stroke-width="2.5"/></pattern></defs>`;
+  for(let v=0;v<=top;v+=step)g+=`<line x1="${L}" x2="${L+iw}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text class="ax" x="${L-6}" y="${y(v)+4}" text-anchor="end">${shortM(v).replace(' mil','k')}</text>`;
+  drawC.forEach((d,i)=>{const x=L+i*bw+bw*.16,w=bw*.68,cx=x+w/2;
+    g+=`<rect x="${x}" y="${y(d.c)}" width="${w}" height="${T+ih-y(d.c)}" fill="${d.est?'url(#hatch)':'var(--hl)'}"><title>${kLabel(d.k)}: ${money(d.c)}${d.est?' (estimado)':''}</title></rect>`;
+    if(bw>48||d.c===mx)g+=`<text x="${cx}" y="${y(d.c)-7}" text-anchor="middle">${shortM(d.c).replace(' mil','k')}</text>`;
+    g+=`<text class="ax" x="${cx}" y="${T+ih+18}" text-anchor="middle">${MC[d.k%12]}${d.k%12===0||i===0?' '+String(Math.floor(d.k/12)).slice(2):''}</text>`;});
+  g+=`<line x1="${L}" x2="${L+iw}" y1="${y(avg)}" y2="${y(avg)}" stroke="var(--ink)" stroke-dasharray="5 4"/><text x="${L+4}" y="${y(avg)-6}">Promedio ${shortM(avg)}</text>`;
+  s.innerHTML=`<svg role="img" aria-label="Costo mensual del PNC">${g}</svg>`;
+}
+function paint(){drawPareto();drawTrend();drawCost();}
+const ro=new ResizeObserver(paint);ro.observe($('pareto'));ro.observe($('trend'));ro.observe($('costTrend'));
+
+function readFile(f){
+  if(!f)return;fileName=f.name;$('status').textContent='Leyendo '+f.name+'…';
+  const fr=new FileReader();
+  fr.onload=()=>{try{warns=[];
+      const wb=XLSX.read(fr.result,{type:'array',cellDates:true});
+      const mainName=wb.SheetNames.find(n=>/^f\s*80/i.test(n.trim())&&!/calculad/i.test(n))||wb.SheetNames.find(n=>!/calculad/i.test(n));
+      const main=parseMain(wb.Sheets[mainName]);
+      const sheets=parseCostSheets(wb,main);
+      const sinHoja=joinCosts(main,sheets);
+      recs=main;
+      const meta={fileName,loadedAt:new Date().toISOString(),count:main.length,costSheets:Object.keys(sheets).length,sinHoja:sinHoja.sort((a,b)=>a-b),warns:[...warns]};
+      showStatus(meta,'');fillMonths(false);save(meta);}
+    catch(e){$('status').innerHTML='<span class="warn">No pude leer el archivo: '+esc(e.message)+'</span>';}};
+  fr.readAsArrayBuffer(f);
+}
+function showStatus(m,extra){
+  const when=new Date(m.loadedAt).toLocaleString('es-CO',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
+  $('status').innerHTML=`Archivo <b>${esc(m.fileName)}</b>, cargado el ${esc(when)}: ${nf.format(m.count)} registros de PNC y ${m.costSheets} hojas calculadas de costo.`+
+    (m.sinHoja.length?` Sin hoja calculada: ${esc(m.sinHoja.map(kLabel).join(', '))} (costo estimado).`:'')+(m.warns.length?` <span class="warn">${esc(m.warns.join(' '))}</span>`:'')+(extra||'');
+}
+const IDB=(()=>{let p;const open=()=>p||(p=new Promise((ok,ko)=>{try{const r=indexedDB.open('simelca-tableros',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error);}catch(e){ko(e);}}));
+const tx=(mode,fn)=>open().then(db=>new Promise((ok,ko)=>{const t=db.transaction('kv',mode);const q=fn(t.objectStore('kv'));t.oncomplete=()=>ok(q?q.result:undefined);t.onerror=()=>ko(t.error);t.onabort=()=>ko(t.error);}));
+return{get:k=>tx('readonly',s=>s.get(k)),set:(k,v)=>tx('readwrite',s=>{s.put(v,k);}),del:k=>tx('readwrite',s=>{s.delete(k);})};})();
+async function save(meta){
+  try{await IDB.set('pnc',{meta,recs:recs.map(r=>({...r,fecha:[r.fecha.getFullYear(),r.fecha.getMonth()+1,r.fecha.getDate()]}))});
+    $('clearbtn').hidden=false;showStatus(meta,' Guardado en este equipo: la próxima vez que abras el tablero verás estos datos.');}
+  catch(e){showStatus(meta,' <span class="warn">El navegador no dejó guardarlo; tendrás que volver a cargar el Excel.</span>');}
+}
+async function loadSaved(){
+  try{const j=await IDB.get('pnc');
+    if(!j||!j.recs){$('status').textContent='Todavía no se ha cargado ningún archivo en este equipo. Carga el Excel de control PNC.';return;}
+    if(recs.length)return;
+    recs=j.recs.map(r=>{const f=new Date(r.fecha[0],r.fecha[1]-1,r.fecha[2]);return{...r,fecha:f,mk:mkey(f)};});
+    $('clearbtn').hidden=false;showStatus(j.meta,' Si el Excel cambió, vuelve a cargarlo para actualizar.');fillMonths(false);}
+  catch(e){$('status').textContent='Carga el Excel de control PNC para ver el resumen.';}
+}
+async function boot(){
+  fillMonths(false);
+  loadSaved();
+}
+$('clearbtn').onclick=async()=>{try{await IDB.del('pnc');}catch(e){}location.reload();};
+$('product').onchange=render;
+$('file').onchange=e=>{readFile(e.target.files[0]);e.target.value='';};
+$('month').onchange=render;
+document.addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drop');});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drop');});
+document.addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drop');readFile(e.dataTransfer.files[0]);});
+
+boot();
+}
+</script>
+
+</body></html>
